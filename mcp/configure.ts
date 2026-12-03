@@ -22,7 +22,7 @@ export type MemoryBridgeConfig = {
   dependencies?:{ordinary?:FileRef;engineering?:FileRef;related?:FileRef};
 };
 export type LocalConfig = { format:'xdev-local-mcp-1'; project_id:string; project_root:string; control_root:string; input_root:string;
-  permissions?:{stage_inputs?:boolean;write_jobs?:boolean;execute_qa?:boolean;receive_specs?:boolean}; spec_intake?:{enabled:false}|{enabled:true;approved_sources:FileRef[];approved_mappings:FileRef[]}; approved_requests?:FileRef[]; memory_bridge?:MemoryBridgeConfig;
+  permissions?:{stage_inputs?:boolean;write_jobs?:boolean;execute_qa?:boolean;accept_qa_evidence?:boolean;receive_specs?:boolean}; spec_intake?:{enabled:false}|{enabled:true;approved_sources:FileRef[];approved_mappings:FileRef[]}; approved_requests?:FileRef[]; memory_bridge?:MemoryBridgeConfig;
   recovery?:{enabled:false}|{enabled:true;format:'xdev-local-recovery-1';approved_permits:FileRef[]} };
 export const hash=(b:string|Buffer)=>createHash('sha256').update(b).digest('hex');
 export function need(v:unknown, code:string):asserts v { if(!v)throw Error(code); }
@@ -97,10 +97,11 @@ function memoryConfig(c:LocalConfig,select:()=>ReturnType<typeof selectMemoryBou
   }
   if(e?.enabled&&e.build_id===E7_NATIVE_BUILD)need(nativeJointQuery(c),'ENGINEERING_NATIVE_JOINT_CONFIG_REQUIRED');
 }
-function loadConfigData(path:string,includeDeployment:boolean) {
+function loadConfigData(path:string,includeDeployment:boolean,sessionProjectRoot?:string) {
   const data=bytes(path),c=parseD1UniqueJson(data.toString('utf8')) as LocalConfig;
   exact(c,['format','project_id','project_root','control_root','input_root',...(c.permissions===undefined?[]:['permissions']),...(c.approved_requests===undefined?[]:['approved_requests']),...(c.memory_bridge===undefined?[]:['memory_bridge']),...(c.recovery===undefined?[]:['recovery']),...(c.spec_intake===undefined?[]:['spec_intake'])]);
   need(c.format==='xdev-local-mcp-1'&&typeof c.project_id==='string'&&c.project_id.trim().length>0&&c.project_id.length<256,'MCP_CONFIG_INVALID');
+  if(sessionProjectRoot!==undefined)need(c.project_root===sessionProjectRoot,'MCP_SESSION_PROJECT_BINDING_MISMATCH');
   const roots=[c.project_root,c.control_root,c.input_root];for(const root of roots){noLinks(root);need(lstatSync(root).isDirectory(),'MCP_ROOT_DIRECTORY_REQUIRED');}
   const dir=projectLocalLayout(c.project_root);
   const projectLocal=path===dir.configPath&&c.control_root===dir.controlRoot&&c.input_root===dir.inputRoot;
@@ -110,8 +111,9 @@ function loadConfigData(path:string,includeDeployment:boolean) {
     need(basename(realpathSync.native(path))===basename(path),'MCP_PROJECT_LOCAL_CONFIG_NAME_MISMATCH');
     need(c.memory_bridge===undefined&&c.spec_intake?.enabled!==true&&!c.permissions?.receive_specs,'MCP_PROJECT_LOCAL_INTEGRATION_UNSUPPORTED');
   }
-  if(c.permissions!==undefined){need(c.permissions&&typeof c.permissions==='object'&&!Array.isArray(c.permissions),'MCP_PERMISSIONS_INVALID');for(const [k,v] of Object.entries(c.permissions))need(['stage_inputs','write_jobs','execute_qa','receive_specs'].includes(k)&&typeof v==='boolean','MCP_PERMISSIONS_INVALID');}
+  if(c.permissions!==undefined){need(c.permissions&&typeof c.permissions==='object'&&!Array.isArray(c.permissions),'MCP_PERMISSIONS_INVALID');for(const [k,v] of Object.entries(c.permissions))need(['stage_inputs','write_jobs','execute_qa','accept_qa_evidence','receive_specs'].includes(k)&&typeof v==='boolean','MCP_PERMISSIONS_INVALID');}
   need(!c.permissions?.execute_qa||c.permissions.write_jobs===true,'MCP_QA_REQUIRES_JOB_WRITE');
+  need(!c.permissions?.accept_qa_evidence||c.permissions.write_jobs===true,'MCP_QA_EVIDENCE_REQUIRES_JOB_WRITE');
   need(c.approved_requests===undefined||Array.isArray(c.approved_requests)&&c.approved_requests.length<=16,'MCP_APPROVALS_INVALID');
   for(const ref of c.approved_requests??[]){refShape(ref);noLinks(ref.path);need(withinConfiguredInput(c,ref.path),'MCP_APPROVAL_OUTSIDE_INPUT_ROOT');}
   need(!c.permissions?.write_jobs||(c.approved_requests?.length??0)>0,'MCP_LOCAL_APPROVED_REQUEST_REQUIRED');
@@ -121,7 +123,7 @@ function loadConfigData(path:string,includeDeployment:boolean) {
   }}
   need(!c.permissions?.receive_specs||c.spec_intake?.enabled===true,'XSPEC_RECEIVE_CONFIG_REQUIRED');
   let selected:ReturnType<typeof selectMemoryBoundaryWithDeployment>=null;
-  memoryConfig(c,()=>includeDeployment?(selected=selectMemoryBoundaryWithDeployment(c)):selectMemoryBoundary(c));
+  if(sessionProjectRoot===undefined)memoryConfig(c,()=>includeDeployment?(selected=selectMemoryBoundaryWithDeployment(c)):selectMemoryBoundary(c));
   const recovery=c.recovery;if(recovery!==undefined){need(recovery&&typeof recovery==='object'&&typeof recovery.enabled==='boolean','MCP_RECOVERY_CONFIG_INVALID');
     if(!recovery.enabled)exact(recovery,['enabled']);else{exact(recovery,['enabled','format','approved_permits']);need(recovery.format==='xdev-local-recovery-1'&&Array.isArray(recovery.approved_permits)&&recovery.approved_permits.length<=16,'MCP_RECOVERY_CONFIG_INVALID');
       for(const ref of recovery.approved_permits){refShape(ref);noLinks(ref.path);need(withinConfiguredInput(c,ref.path),'MCP_RECOVERY_PERMIT_OUTSIDE_INPUT');}need(new Set(recovery.approved_permits.map(ref=>ref.path)).size===recovery.approved_permits.length,'MCP_RECOVERY_DUPLICATE_PERMIT');}}
@@ -129,6 +131,10 @@ function loadConfigData(path:string,includeDeployment:boolean) {
 }
 export function loadConfig(path:string) {
   return loadConfigData(path,false).local;
+}
+/** Hook observation of the exact project locator leaves MCP admission unchanged. */
+export function loadSessionLocalConfig(projectRoot:string) {
+  return loadConfigData(projectLocalLayout(projectRoot).configPath,false,projectRoot).local;
 }
 /** The fixed child consumes this selection immediately, before any import. */
 export function loadConfigWithDeployment(path:string) {

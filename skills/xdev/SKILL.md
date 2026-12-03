@@ -3,9 +3,13 @@ name: xdev
 description: Route approved project work by operation type and risk, inspect XDev local binding, and enter supervised product development when needed.
 ---
 
+## 自动开工检查与接续
+
+使用[开工预检、正式交付检查和接续提醒](../../docs/CODEX-AUTOMATIC-CHECKS.zh.md)。正式开工走当前绑定与已批准请求的原入口。会话提醒属于只读观察，迁入新对话时核原任务卡、XSpec、候选、Job 和剩余验收项。第二次压缩后在安全节点整理交接。正式交付走 `xdev_deliver` 或 `task deliver`。
+
 ## Codex 里程碑 Goal
 
-在 Codex 项目主统筹会话，进入已确认、已授权启动的当前开发里程碑时，按[里程碑 Goal](../../docs/CODEX-MILESTONE-GOAL.zh.md)核对任务卡和 XSpec 验收项，先读取当前 Goal，再提供一次「以此里程碑启动 Goal」与「稍后」的原生选项。用户明确选择当前里程碑后，重新核对范围、版本、授权和 Goal，才调用当前会话的 `create_goal`。缺宿主能力或用户选择稍后时直接继续正常 XDev 工作。
+在 Codex 项目主统筹会话，首次启动当前里程碑或首次实质继续已获授权的旧里程碑时，按[里程碑 Goal](../../docs/CODEX-MILESTONE-GOAL.zh.md)在当次核对任务卡、XSpec 验收项和本会话的 `get_goal`。纯只读交接只核对资料。先只读交接、后获准继续的，在开始实质工作当次核对 Goal。符合条件且本里程碑尚未展示过时，提供一次「以此里程碑启动 Goal」与「稍后」，原生选项工具不可用时给出明确的文字选项。用户明确选择后，重新核对范围、版本、授权和本会话 Goal，才调用 `create_goal`。Goal 未启用时，同一回合接续剩余已授权且未受阻的工作。
 
 ## MECH-03 有界持续推进
 
@@ -27,6 +31,10 @@ description: Route approved project work by operation type and risk, inspect XDe
 
 Codex默认由Host负责搜索、设计、编码、调试、会话和角色协调，XDev只核进入、关键变化或中断、交付三个节点。按[浅接入和补位](../../docs/R4-SHALLOW-INTEGRATION.zh.md)的实际缺口选择最小动作；不按品牌分级，不固定部门，不逐文件造审批/Job。正式交付仍核非作者Review、实际QA原件、当前候选/AC及未决失败。来源不足用已验runner，未验Host/CI回执不导入；外部发布硬门禁未配置就明确披露。已知可定位失败首试点最多一次获准纠正；UNKNOWN先原身份对账，到期/耗尽/无进展停止，有当次许可才交接。
 
+对于跨多个验收项的长任务，提示统筹者以当前 XSpec 和确认过的范围为依据，拆成最小可独立交付、Review 和 QA 的模块，按依赖由 Codex 派发。每个模块列清对应验收项、允许和排除范围、必要设计与交付证据。阶段交接与独立验收要把实际差异同已确认设计对照。偏离时建议原范围内的最小纠偏，并沿用现有有界接续和复验。需要扩大用户可见设计时，先核具体变更来源。
+
+Codex 有可核原始记录且能实跑时，优先由统筹者安排非作者 QA agent，完成后按[Codex 原始 QA 回执](../../docs/R4-CODEX-HOST-QA.zh.md)核验并登记。已有 Node 执行器和外部签名回执继续可用。
+
 ## R4 新任务优先规则
 
 确定失败需要后继时按[一次后继受限试点](../../docs/R4-BOUNDED-SUCCESSOR.zh.md)核结束事实、准确前驱/head、当前候选、新依据和唯一规范授权FileRef；同一冻结包/控制域最多一次新启动尝试。槽先占用再createJob，部分提交/关联不明保持占用或UNKNOWN，不删槽、不换源重试。来源身份包含路径和hash；多源共享旧余额、跨控制根竞争及自动续轮UNSUPPORTED。包/候选/前驱准入属于Host政策，不宣称普通Core start有前驱认证或共享预算锁。
@@ -47,9 +55,7 @@ Codex默认由Host负责搜索、设计、编码、调试、会话和角色协�
 
 协调者先固定当前批准输入、输出域和独立 A/B pins，再实际调用并保留入口、参数/输入 pins、原始输出、耗时及结果。工具覆盖项不以自写脚本、静态存在或 Agent 自报替代。未覆盖用途先披露 `UNSUPPORTED` 并检查已有公开CLI/SDK或正常操作能否完成；只有确需新增产品能力且适用开发授权覆盖时，才由Root有界补现有工具。不因UNSUPPORTED自动建开发卡，不扩大Core/MCP/命令/权限或据UNKNOWN重试。该规则不要求为日常操作制造A/B材料，也不声称拦截任意shell。
 
-在当前项目原生 XMem 工具实际已加载时，先 `xmem_project_discover`、status/storage 状态核对显式项目根、项目/workspace 身份及已确认独立存储。发现现有 `enabled=true` 且本轮授权覆盖后，必须按真实 task/version/role 显式 `session_start` 或 engineering bind/status；改相关模块前实际 query，采用时完整展开返回引用，EMPTY/INCOMPLETE/UNKNOWN 如实保留。关键获准公开发现用一个明确 key 保存并完整 read/expand 对账，阶段交接 checkpoint。不得重新存同一 Owner 声明或未知提交，不从 memory 取得授权，不共享 Reviewer/QA 私有材料、凭证或隐藏推理。
-
-原生工具未加载、项目未初始化/未启用或存储未确认时，明确能力缺口，继续不依赖记忆的已授权工作；不要创建现场库、修改全局 memory 开关或替用户改存储。原生已加载时可直接调用其公开工具；XDev MCP `UNBOUND` 不等于原生 XMem 不可用，也不能假装 XDev bridge 已配置。只有已有明确 bridge 配置和权限才按原桥接文档使用，不能为默认采用强制新绑定/启用新库。安装、当前会话加载、实际调用、完整保存读回和接续采用分别报告。
+在获准使用记忆的任务中，按[XDev 使用 XMem 项目记忆](../../docs/XMEM-CONSUMER.zh.md)把实际任务和允许的公开候选交给 XMem 的通用流程。读取原生 `xmem_standalone_status` 返回的版本和说明；同一事件沿用原写入入口。
 
 
 

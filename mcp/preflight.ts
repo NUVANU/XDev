@@ -24,19 +24,31 @@ export function inspectPreflight(local:ReturnType<typeof loadConfig>,options:Pre
       checks.push({field:'binding.'+field,status:actual[field]===value?'CHECKED':'MISMATCH',expected:value,actual:actual[field]});
     }
   }
-  checks.push({field:'capability.qa_runtime',status:capabilities.runtimeSupported?'CHECKED':'UNSUPPORTED',actual:process.versions.node});
+  const qaRuntime:Check={field:'capability.qa_runtime',status:capabilities.runtimeSupported?'CHECKED':'UNSUPPORTED',actual:process.versions.node};
+  checks.push(qaRuntime);
   const artifacts:Record<string,unknown>={};
   // Do not read task artifacts when the caller's explicit binding is wrong.
   if(!checks.some(c=>c.status==='MISMATCH'))for(const kind of ['request','record'] as const)if(options[kind]!==undefined){
     try {artifacts[kind]=inspect(kind,options[kind]!);checks.push({field:kind,status:'CHECKED'});}
     catch(e){const code=e instanceof Error?e.message:String(e),detail=capacityActual(e,code);checks.push({field:kind,status:code.includes('UNSUPPORTED')?'UNSUPPORTED':'INVALID',code,...(detail===undefined?{}:{actual:detail})});}
   }
+  const selected=Object.values(artifacts);
+  const isExternal=(artifact:unknown)=>artifact!==null&&typeof artifact==='object'&&'qa_mode' in artifact
+    && (artifact.qa_mode==='EXTERNAL_EVIDENCE'||artifact.qa_mode==='CODEX_HOST_EVIDENCE');
+  const externalSelected=selected.some(isExternal);
+  const externalOnly=externalSelected&&selected.every(isExternal);
+  if(externalOnly)qaRuntime.required=false;
+  if(externalSelected)for(const permission of ['write_jobs','accept_qa_evidence'] as const){
+    const enabled=c.permissions?.[permission]===true;
+    checks.push({field:'permission.'+permission,status:enabled?'CHECKED':'INVALID',...(enabled?{}:{code:'MCP_LOCAL_PERMISSION_REQUIRED:'+permission})});
+  }
   if(capabilities.finalWriter)checks.push({field:'capability.final_writer',status:capabilities.finalWriter.status==='SUPPORTED'?'CHECKED':'UNSUPPORTED',required:capabilities.finalWriterRequired!==false,...('code'in capabilities.finalWriter?{code:capabilities.finalWriter.code}:{})});
   return {format:'xdev-preflight-1',status:checks.some(c=>c.status==='MISMATCH'||c.status==='INVALID')?'REFUSED':checks.some(c=>c.status==='UNSUPPORTED'&&c.required!==false)?'UNSUPPORTED':'CHECKED',binding:actual,checks,artifacts,
     requested_checks:{expected_fields:Object.keys(options.expected??{}),request:options.request!==undefined,record:options.record!==undefined},writer_capability:{...(capabilities.finalWriter??{status:'NOT_EVALUATED',read_only:true}),required_for_selected_artifacts:capabilities.finalWriterRequired!==false},
     permissions:{stage_inputs:false,write_jobs:false,execute_qa:false,...c.permissions},enabled_permission_count:Object.values(c.permissions??{}).filter(v=>v===true).length,approved_request_count:(c.approved_requests??[]).length,
-    capabilities:{request_versions:['xdev-supervised-request-3','xdev-supervised-request-4','xdev-supervised-request-5'],memory_boundary:'EXPLICIT_REQUEST4_PHYSICAL_CLOSED_V1_ONLY',record_versions:['xdev-supervised-record-1'],public_session_versions:['xdev-supervised-public-session-1','xdev-supervised-public-session-2'],qa_node_versions:capabilities.qaNodeVersions,qa_max_frozen_commands:1,max_sync_qa_timeout_ms:capabilities.maxSyncQaMs},
-    unsupported:['NATIVE_IDENTITY_AUTHENTICATION','AUTOMATIC_ROLE_DISPATCH','HOST_ACCEPTANCE','GENERAL_SHELL','QA_MORE_THAN_ONE_FROZEN_COMMAND','V5_NON_NULL_TASK_CONTEXT_OR_MEMORY_BOUNDARY'],
+    capabilities:{request_versions:['xdev-supervised-request-3','xdev-supervised-request-4','xdev-supervised-request-5'],memory_boundary:'EXPLICIT_REQUEST4_PHYSICAL_CLOSED_V1_ONLY',record_versions:['xdev-supervised-record-1'],public_session_versions:['xdev-supervised-public-session-1','xdev-supervised-public-session-2'],qa_node_versions:capabilities.qaNodeVersions,qa_max_frozen_commands:1,max_sync_qa_timeout_ms:capabilities.maxSyncQaMs,external_qa_evidence:'EXPLICIT_APPROVED_REQUEST5_ONLY'},
+    external_qa:{selected:externalSelected,accept_qa_evidence:c.permissions?.accept_qa_evidence===true,project_execution:false},
+    unsupported:['NATIVE_IDENTITY_AUTHENTICATION','AUTOMATIC_ROLE_DISPATCH','HOST_ACCEPTANCE','GENERAL_SHELL',...(externalOnly?[]:['QA_MORE_THAN_ONE_FROZEN_COMMAND']),'V5_NON_NULL_TASK_CONTEXT_OR_MEMORY_BOUNDARY'],
     real_review:'NOT_EVALUATED',actual_qa:'NOT_RUN',native_identity_authenticated:false,current_job_executability:'NOT_EVALUATED',execution_allowed:false,delivery_allowed:false,claim_consumed:false};
 }
 

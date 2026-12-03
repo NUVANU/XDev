@@ -1,5 +1,7 @@
 # R4 新任务合同
 
+项目内运行版也支持在 request-5 中明确选择[独立 QA 证据接收](R4-EXTERNAL-QA.zh.md)。适用的请求与已确认规格共同冻结 `external_qa`。未选择时沿用下文原 Node runner 的语义和限制。
+
 新正式 Node 代码任务使用 `xdev-supervised-request-5`，不选择或自动补 profile。v1—v4 和已有 Job 保持原格式解释。旧版程序拒绝 v5，不负责迁移。
 
 协调者从当前项目规范与 Owner 确认整理目标、范围、关键行为、应保留行为及命令，使用既有 preparation 的原始意图、确认规格、确认来源和最小设计。不要求用户手填机器字段。确认来源是转交公开材料，不是原生身份认证；MCP 仍须本地配置显式批准准确 request FileRef。

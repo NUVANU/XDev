@@ -3,9 +3,13 @@ name: xdev-supervised
 description: Run approved XDev product development after explicit project setup, with confirmed scope, bounded implementation, independent Review and actual QA. Routine operations use the XDev entry routing.
 ---
 
+## 自动开工检查与接续
+
+遵循[开工预检、正式交付检查和接续提醒](../../docs/CODEX-AUTOMATIC-CHECKS.zh.md)。新对话先在原工作区重新核绑定，并按同一原记录核对 XSpec、候选、Job、回执及剩余验收项。正式交付为原 Job 及同一冻结候选调用 `xdev_deliver` 或 `task deliver`，把通过结果用于实际交付入口。
+
 ## Codex 里程碑 Goal
 
-主统筹者对已确认、已授权启动的当前里程碑按[里程碑 Goal](../../docs/CODEX-MILESTONE-GOAL.zh.md)提供可选的 Codex 原生启动入口。若 `xdev` 已展示该里程碑的选项，复用原选项和实际用户响应。独立角色照常完成各自职责。Goal 启动后，按当前里程碑验收项和原有合同持续推进，同版独立 Review、实际 QA 与证据要求照常执行。
+主统筹者在本会话首次启动已确认里程碑或首次获准实质继续旧里程碑时，按[里程碑 Goal](../../docs/CODEX-MILESTONE-GOAL.zh.md)当次核对本会话原生状态并在符合条件时提供选项，原生选项工具不可用时改用文字。先只读交接、后获准继续的，在实质继续当次进入流程。若本会话已展示，复用原选项和实际用户响应。旧会话 Goal 状态不能代替本会话的查询。Goal 未启用时，同一回合接续剩余已授权且未受阻的工作。同版独立 Review、实际 QA 与证据要求照常执行。
 
 ## MECH-03 有界持续推进
 
@@ -27,6 +31,10 @@ description: Run approved XDev product development after explicit project setup,
 
 Codex默认由Host负责搜索、设计、编码、调试、会话和角色协调，XDev只核进入、关键变化或中断、交付三个节点。按[浅接入和补位](../../docs/R4-SHALLOW-INTEGRATION.zh.md)的实际缺口选择最小动作；不按品牌分级，不固定部门，不逐文件造审批/Job。正式交付仍核非作者Review、实际QA原件、当前候选/AC及未决失败。来源不足用已验runner，未验Host/CI回执不导入；外部发布硬门禁未配置就明确披露。已知可定位失败首试点最多一次获准纠正；UNKNOWN先原身份对账，到期/耗尽/无进展停止，有当次许可才交接。
 
+长任务按已确认的 XSpec、依赖和验收项拆为最小独立可验收模块。统筹者提示每次派发依照当前模块的允许范围、排除范围、必要设计与交付证据。交付检查将实际变更与原设计对照，发现偏移时按已有授权执行最小纠偏，再对新候选独立复验。Codex 负责具体派发及开发，XDev 复用三节点提示及验收门禁。
+
+本机 Codex 能实际执行并提供可追溯原始记录时，由 Codex 统筹者选择并派发非作者 QA agent。按[Codex 原始 QA 回执](../../docs/R4-CODEX-HOST-QA.zh.md)在 QA 结束后核对原命令和结果，登记同一候选。外部导入继续使用已批准签名路径，既有 Node QA 照常使用。
+
 ## R4 新任务优先规则
 
 需要原样采用外部Coding Agent产物时，使用[外部实施来源](../../docs/R4-EXTERNAL-IMPLEMENTATION.zh.md)的显式v5 spec opt-in，在编码前冻结作者初始完整清单。Host只作字节转录；初始→最终源delta、映射和项目candidate delta须双向一致，全部已知作者/Host排除Review及QA。只接收已完成且无未决相关写者的来源，Reviewer本人source conformance和原实际QA仍必需。来源是协调者非native声明，不伪造worker派发/自然final或外部QA receipt；旧路径默认保持。不能用此入口追认timeout/UNKNOWN、恢复旧额度、宣称完整OFF或降本。
@@ -47,9 +55,7 @@ Codex默认由Host负责搜索、设计、编码、调试、会话和角色协�
 
 协调者先固定当前批准输入、输出域和独立 A/B pins，再实际调用并保留入口、参数/输入 pins、原始输出、耗时及结果。工具覆盖项不以自写脚本、静态存在或 Agent 自报替代。未覆盖用途先披露 `UNSUPPORTED` 并检查已有公开CLI/SDK或正常操作能否完成；只有确需新增产品能力且适用开发授权覆盖时，才由Root有界补现有工具。不因UNSUPPORTED自动建开发卡，不扩大Core/MCP/命令/权限或据UNKNOWN重试。该规则不要求为日常操作制造A/B材料，也不声称拦截任意shell。
 
-在当前项目原生 XMem 工具实际已加载时，先 `xmem_project_discover`、status/storage 状态核对显式项目根、项目/workspace 身份及已确认独立存储。发现现有 `enabled=true` 且本轮授权覆盖后，必须按真实 task/version/role 显式 `session_start` 或 engineering bind/status；改相关模块前实际 query，采用时完整展开返回引用，EMPTY/INCOMPLETE/UNKNOWN 如实保留。关键获准公开发现用一个明确 key 保存并完整 read/expand 对账，阶段交接 checkpoint。不得重新存同一 Owner 声明或未知提交，不从 memory 取得授权，不共享 Reviewer/QA 私有材料、凭证或隐藏推理。
-
-原生工具未加载、项目未初始化/未启用或存储未确认时，明确能力缺口，继续不依赖记忆的已授权工作；不要创建现场库、修改全局 memory 开关或替用户改存储。原生已加载时可直接调用其公开工具；XDev MCP `UNBOUND` 不等于原生 XMem 不可用，也不能假装 XDev bridge 已配置。只有已有明确 bridge 配置和权限才按原桥接文档使用，不能为默认采用强制新绑定/启用新库。安装、当前会话加载、实际调用、完整保存读回和接续采用分别报告。
+在获准使用记忆的任务中，按[XDev 使用 XMem 项目记忆](../../docs/XMEM-CONSUMER.zh.md)把实际任务和允许的公开候选交给 XMem 的通用流程。读取原生 `xmem_standalone_status` 返回的版本和说明；同一事件沿用原写入入口。
 
 
 
@@ -142,6 +148,8 @@ scan default sessions, use hidden reasoning, or change native admission gates.
 当前精确支持Node24.19.0、24.20.0，沿用单条冻结命令及容量/授权/claim约束；预检不会消费或重置Job/start/QA。诊断仅帮助修正输入，当前Job可执行性和真实质量结论仍取原status/result及本人实际检查。
 
 ## R5 显式同任务记忆
+
+下列 R5、R7 和工程适配操作专用于已显式配置并获准的桥接路线。保存前按[消费端规则](../../docs/XMEM-CONSUMER.zh.md)确定该事件的原入口及实际 key，已有原生保存或写入意向的事件只按原身份核对。
 
 只有本机批准memory_bridge配置时才发现xdev_memory；先核context中的独立记忆权限与task/version/role/recipient，再按docs/XMEM-BRIDGE.zh.md使用。context/prepare/preflight不调用XMem。桥接固定当前Companion1七工具、审批部署/schema/node/server/policy/location指纹，不跟随全局配置或切Full/未部署contract2；Node为配置固定的24.20.0。
 

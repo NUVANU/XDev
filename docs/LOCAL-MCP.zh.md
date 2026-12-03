@@ -2,11 +2,13 @@
 
 # XDev Local：D2 本地 MCP
 
+项目内运行版支持[独立 QA 证据接收](R4-EXTERNAL-QA.zh.md)。新权限 `accept_qa_evidence` 用于当前项目已准确批准的外部 QA 请求，与内置 Node runner 的 `execute_qa` 分别授权。
+
 本包声明XDev/plugin 0.0.8、独立MCP子包与server 0.1.0-d2.6，release_id为xdev-d2-input-scope-sdk-20261021-r1。共用既有supervised preparation/quality、Profile、JobStore、start claim和QA claim，不改变Core或依赖。发布声明、安装缓存字节、实际宿主加载和业务验收分别核对，不能由版本数字互相替代。范围、继承及未验边界见[本次发布说明](RELEASE-20261021-008.zh.md)。
 
 默认技能xdev是D2入口router，绑定后的准备/preflight/独立Review与实际QA细节由xdev-supervised承接；不再把旧D1未准入Job当当前唯一入口。旧Job和失败历史按原版本保留，不迁移或重释。
 
-portable根plugin.json/mcp.json为canonical，root extensions.com.openai包含完整OpenAI展示/默认提示；其对象存在时不会合并.codex-plugin overlay。兼容.codex-plugin/plugin.json显式声明skills和根.mcp.json，两个模板语义都是唯一xdev stdio、node命令、PLUGIN_ROOT内server和无--config默认启动，不预绑真实工程，也不注册第二个MCP。当前模板使用${PLUGIN_ROOT}宿主变量；作者SDK模板替换机制测试不代替官方Host的实际发现与变量解析。
+portable根plugin.json/mcp.json为canonical，root extensions.com.openai包含完整OpenAI展示/默认提示；其对象存在时不会合并.codex-plugin overlay。兼容.codex-plugin/plugin.json显式声明skills和根.mcp.json，两个模板语义都是唯一xdev stdio、node命令、PLUGIN_ROOT内server和无--config默认启动，不预绑真实工程，也不注册第二个MCP。Codex 安装包通过 .codex-plugin/plugin.json 选择 .mcp.json。其 cwd 为插件目录下的 `.`，服务脚本使用相对路径 mcp/server.ts。便携版 mcp.json 继续由支持 ${PLUGIN_ROOT} 的宿主解析。
 
 绑定与UNBOUND的xdev_context都返回release：plugin_version、adapter_version、release_id、node_version及identity_observation=RELEASE_DECLARATION_NOT_NATIVE_IDENTITY_ATTESTATION；node_version来自本进程。MCP initialize声明同一adapter版本。它不读取工程来推断版本，不提供原生身份认证，也不证明当前缓存匹配交付清单；实际安装与新鲜Host仍须独立证据。
 
@@ -160,4 +162,4 @@ ACTUAL_NODE --experimental-strip-types ABS_XDEV/mcp/preflight.ts --config ABS_CO
 
 ## 0.0.9 当前补充
 
-本文件此前版本、固定机器路径与SDK身份说明按原时点保留；当前事务/重放、writer能力预检、SDK精确build及/2双hash、显式同key前驱更正、正常授权边界转交和构建要求，以[SOURCE02-REMEDIATION-0.0.9.zh.md](SOURCE02-REMEDIATION-0.0.9.zh.md)为准。实际资格与未验范围看包外交付报告，每个目标填[HOST-ACCEPTANCE-0.0.9.zh.md](HOST-ACCEPTANCE-0.0.9.zh.md)，不从文字自行填PASS。
+本文件此前版本、固定机器路径与SDK身份说明按原时点保留；当前事务/重放、writer能力预检、SDK精确build及/2双hash、显式同key前驱更正、正常授权边界转交和构建要求，以[SOURCE02-REMEDIATION-0.0.9.zh.md](XMEM-BRIDGE.zh.md)为准。实际资格与未验范围看包外交付报告，每个目标填[HOST-ACCEPTANCE-0.0.9.zh.md](HOST-ACCEPTANCE-0.0.9.zh.md)，不从文字自行填PASS。
